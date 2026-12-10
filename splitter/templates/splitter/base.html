@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ ui_lang }}" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ t.brand }}{% endblock %}</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("fairshare-theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'splitter/styles.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="{% url 'web-home' %}" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="12" r="5"></circle>
+            <circle cx="15" cy="12" r="5"></circle>
+          </svg>
+        </span>
+        <span>{{ t.brand }}</span>
+      </a>
+
+      <div class="nav-controls">
+        <nav class="nav-links">
+          {% if user.is_authenticated %}
+            <a href="{% url 'web-home' %}" class="nav-link {% if request.resolver_match.url_name == 'web-home' %}active{% endif %}">{{ t.nav_dashboard }}</a>
+            <a href="{% url 'web-history' %}" class="nav-link {% if request.resolver_match.url_name == 'web-history' or request.resolver_match.url_name == 'web-group-history' %}active{% endif %}">{{ t.nav_history }}</a>
+            <a href="{% url 'web-group-create' %}" class="nav-link {% if request.resolver_match.url_name == 'web-group-create' %}active{% endif %}">{{ t.nav_new_group }}</a>
+          {% endif %}
+        </nav>
+
+        <!-- Language Switcher: English / Nepali -->
+        <form method="post" action="{% url 'web-set-language' %}" class="lang-switch" style="margin:0;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" name="lang" value="en" class="lang-btn {% if ui_lang == 'en' %}active{% endif %}">EN</button>
+          <button type="submit" name="lang" value="ne" class="lang-btn {% if ui_lang == 'ne' %}active{% endif %}">नेपाली</button>
+        </form>
+
+        <!-- Day / Night Toggle -->
+        <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle day and night theme">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label">{{ t.theme_day }}</span>
+        </button>
+
+        <span class="nav-divider"></span>
+
+        {% if user.is_authenticated %}
+          <span class="user-pill">
+            <span class="user-avatar">{{ user.username|slice:":1" }}</span>
+            <span>{{ t.signed_in_as }} <strong>{{ user.username }}</strong></span>
+          </span>
+          <form method="post" action="{% url 'web-logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">{{ t.nav_logout }}</button>
+          </form>
+        {% else %}
+          <a href="{% url 'web-login' %}" class="nav-link">{{ t.nav_login }}</a>
+          <a href="{% url 'web-signup' %}" class="btn btn-primary btn-sm">{{ t.nav_signup }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if 'error' in message.tags %}alert-error{% elif 'success' in message.tags %}alert-success{% else %}alert-info{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    {{ t.footer_text }}
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("theme-toggle-btn");
+      var icon = document.getElementById("theme-icon");
+      var label = document.getElementById("theme-label");
+      var dayText = "{{ t.theme_day|escapejs }}";
+      var nightText = "{{ t.theme_night|escapejs }}";
+
+      function syncButton(theme) {
+        if (theme === "dark") {
+          icon.textContent = "🌙";
+          label.textContent = nightText;
+        } else {
+          icon.textContent = "☀️";
+          label.textContent = dayText;
+        }
+      }
+
+      var current = document.documentElement.getAttribute("data-theme") || "light";
+      syncButton(current);
+
+      btn.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("fairshare-theme", next);
+        syncButton(next);
+      });
+    })();
+  </script>
+</body>
+</html>

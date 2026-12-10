@@ -1,0 +1,180 @@
+{% extends "splitter/base.html" %}
+
+{% block title %}{{ group.name }} — {{ t.brand }}{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+        <h1 class="page-title">{{ group.name }}</h1>
+        <span class="badge badge-neutral">{{ group.currency }}</span>
+      </div>
+      {% if group.description %}
+        <p class="subtitle">{{ group.description }}</p>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+      <a href="{% url 'web-expense-create' group.id %}" class="btn btn-primary">{{ t.add_expense }}</a>
+      <a href="{% url 'web-group-history' group.id %}" class="btn btn-secondary">{{ t.view_history }}</a>
+      <a href="{% url 'web-home' %}" class="btn btn-secondary">{{ t.all_groups }}</a>
+    </div>
+  </div>
+
+  <!-- Clear Overview Stat Strip -->
+  <div class="grid-3" style="margin-bottom:1.25rem;">
+    <div class="stat-card">
+      <div class="stat-label">{{ t.total_spent }}</div>
+      <div class="stat-value">{{ balances.total_spent }} {{ group.currency }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">{{ t.your_balance_label }}</div>
+      <div class="stat-value">
+        {% if user_net > 0 %}
+          <span class="amount-pos">+{{ user_net }} {{ group.currency }}</span>
+        {% elif user_net < 0 %}
+          <span class="amount-neg">{{ user_net }} {{ group.currency }}</span>
+        {% else %}
+          <span class="amount-zero">0.00 {{ group.currency }}</span>
+        {% endif %}
+      </div>
+      <div class="muted" style="margin-top:0.15rem;">
+        {% if user_net > 0 %}{{ t.dash_you_are_owed }}{% elif user_net < 0 %}{{ t.dash_you_owe }}{% else %}{{ t.dash_settled_up }}{% endif %}
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">{{ t.recent_activity }}</div>
+      <div class="muted" style="margin-bottom:0.45rem;">
+        <strong>{{ expense_count }}</strong> {{ t.expenses_count_label }} &middot; <strong>{{ settlement_count }}</strong> {{ t.payments_count_label }}
+      </div>
+      <a href="{% url 'web-group-history' group.id %}" class="btn btn-secondary btn-sm">{{ t.open_group_history }}</a>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:1.25rem;">
+    <!-- Simplified Settlements -->
+    <section class="card">
+      <h2 class="section-title">{{ t.suggested_settlements }}</h2>
+      <p class="section-hint">{{ t.suggested_hint }}</p>
+      {% if balances.simplified_settlements %}
+        {% for s in balances.simplified_settlements %}
+          <div class="list-item">
+            <div>
+              <strong>{{ s.from_username }}</strong> {{ t.owes_word }} <strong>{{ s.to_username }}</strong>
+              <div class="amount-neg">{{ s.amount }} {{ group.currency }}</div>
+            </div>
+            <form method="post" action="{% url 'web-settlement-create' group.id %}" style="margin:0;">
+              {% csrf_token %}
+              <input type="hidden" name="payer" value="{{ s.from_user_id }}">
+              <input type="hidden" name="payee" value="{{ s.to_user_id }}">
+              <input type="hidden" name="amount" value="{{ s.amount }}">
+              <input type="hidden" name="note" value="Quick settle">
+              <button type="submit" class="btn btn-success btn-sm">{{ t.mark_settled }}</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-success" style="margin-bottom:0;">
+          {{ t.all_settled_msg }}
+        </div>
+      {% endif %}
+    </section>
+
+    <!-- Member Balances -->
+    <section class="card">
+      <h2 class="section-title">{{ t.member_balances }}</h2>
+      <p class="section-hint">{{ t.member_balances_hint }}</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t.col_member }}</th>
+              <th>{{ t.col_paid }}</th>
+              <th>{{ t.col_share }}</th>
+              <th>{{ t.col_status }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in balances.members %}
+              <tr>
+                <td><strong>{{ m.username }}</strong></td>
+                <td>{{ m.total_paid }}</td>
+                <td>{{ m.total_owed }}</td>
+                <td>
+                  {% if m.net_balance > 0 %}
+                    <span class="amount-pos">{{ t.gets_back }} +{{ m.net_balance }} {{ group.currency }}</span>
+                  {% elif m.net_balance < 0 %}
+                    <span class="amount-neg">{{ t.owes_group }} {{ m.net_balance }} {{ group.currency }}</span>
+                  {% else %}
+                    <span class="amount-zero">{{ t.settled_badge }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <!-- Members Management -->
+    <section class="card">
+      <h2 class="section-title">{{ t.members_heading }}</h2>
+      <p class="section-hint">{{ t.member_helper }}</p>
+      <form method="post" action="{% url 'web-group-add-member' group.id %}" class="inline-form" style="margin-bottom:1rem;">
+        {% csrf_token %}
+        <input type="text" name="username" placeholder="{{ t.member_placeholder }}" class="input-inline" style="flex:1; min-width:180px;" required>
+        <button type="submit" class="btn btn-primary btn-sm">{{ t.add_member_btn }}</button>
+      </form>
+
+      {% for m in group.members.all %}
+        <div class="list-item">
+          <div>
+            <strong>{{ m.username }}</strong>
+            {% if m.id == group.created_by_id %}
+              <span class="badge badge-neutral" style="margin-left:0.35rem;">{{ t.creator_badge }}</span>
+            {% elif not m.has_usable_password %}
+              <span class="badge badge-neutral" style="margin-left:0.35rem;">{{ t.guest_badge }}</span>
+            {% endif %}
+          </div>
+          {% if m.id != group.created_by_id %}
+            <form method="post" action="{% url 'web-group-remove-member' group.id m.id %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger-ghost">{{ t.remove }}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </section>
+
+    <!-- Record a Payment -->
+    <section class="card">
+      <h2 class="section-title">{{ t.record_repayment }}</h2>
+      <p class="section-hint">{{ t.record_repayment_hint }}</p>
+      <form method="post" action="{% url 'web-settlement-create' group.id %}" class="form-stack">
+        {% csrf_token %}
+        <div class="grid-2">
+          <div class="form-field">
+            <label for="{{ settlement_form.payer.id_for_label }}">{{ t.from_payer }}</label>
+            {{ settlement_form.payer }}
+          </div>
+          <div class="form-field">
+            <label for="{{ settlement_form.payee.id_for_label }}">{{ t.to_payee }}</label>
+            {{ settlement_form.payee }}
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-field">
+            <label for="{{ settlement_form.amount.id_for_label }}">{{ t.amount_label }} ({{ group.currency }})</label>
+            {{ settlement_form.amount }}
+          </div>
+          <div class="form-field">
+            <label for="{{ settlement_form.note.id_for_label }}">{{ t.note_label }}</label>
+            {{ settlement_form.note }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">{{ t.record_payment_btn }}</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

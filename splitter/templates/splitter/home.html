@@ -1,0 +1,111 @@
+{% extends "splitter/base.html" %}
+
+{% block title %}{{ t.nav_dashboard }} — {{ t.brand }}{% endblock %}
+
+{% block content %}
+  {% if not user.is_authenticated %}
+    <section class="hero">
+      <span class="hero-badge">{{ t.hero_badge }}</span>
+      <h1>{{ t.hero_title }}</h1>
+      <p>{{ t.hero_subtitle }}</p>
+      <div class="hero-actions">
+        <a href="{% url 'web-signup' %}" class="btn btn-primary">{{ t.hero_cta_start }}</a>
+        <a href="{% url 'web-login' %}" class="btn btn-secondary">{{ t.hero_cta_login }}</a>
+      </div>
+    </section>
+
+    <div class="grid-3">
+      <div class="card card-interactive">
+        <h3 class="section-title">{{ t.feat_1_title }}</h3>
+        <p class="muted">{{ t.feat_1_desc }}</p>
+      </div>
+      <div class="card card-interactive">
+        <h3 class="section-title">{{ t.feat_2_title }}</h3>
+        <p class="muted">{{ t.feat_2_desc }}</p>
+      </div>
+      <div class="card card-interactive">
+        <h3 class="section-title">{{ t.feat_3_title }}</h3>
+        <p class="muted">{{ t.feat_3_desc }}</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">{{ t.dash_title }}</h1>
+        <p class="subtitle">{{ t.dash_overall }}</p>
+      </div>
+      <a href="{% url 'web-group-create' %}" class="btn btn-primary">{{ t.dash_new_group }}</a>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:1.5rem;">
+      <div class="stat-card">
+        <div class="stat-label">{{ t.dash_stat_groups }}</div>
+        <div class="stat-value">{{ group_count }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">{{ t.dash_stat_balance }}</div>
+        <div class="stat-value">
+          {% if overall_net > 0 %}
+            <span class="amount-pos">+{{ overall_net }}</span>
+          {% elif overall_net < 0 %}
+            <span class="amount-neg">{{ overall_net }}</span>
+          {% else %}
+            <span class="amount-zero">0.00</span>
+          {% endif %}
+        </div>
+        <div class="muted" style="margin-top:0.2rem;">
+          {% if overall_net > 0 %}{{ t.dash_owed_to_you }}{% elif overall_net < 0 %}{{ t.dash_you_owe }}{% else %}{{ t.dash_settled }}{% endif %}
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">{{ t.dash_stat_history }}</div>
+        <div style="margin-top:0.35rem;">
+          <a href="{% url 'web-history' %}" class="btn btn-secondary btn-sm">{{ t.dash_view_all_history }}</a>
+        </div>
+      </div>
+    </div>
+
+    {% if group_cards %}
+      <div class="grid-2">
+        {% for item in group_cards %}
+          <a href="{% url 'web-group-detail' item.group.id %}" class="card card-interactive" style="display:block; color:inherit; text-decoration:none;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem;">
+              <div>
+                <h2 style="margin:0 0 0.25rem; font-size:1.18rem;">{{ item.group.name }}</h2>
+                <span class="badge badge-neutral">{{ item.group.currency }}</span>
+                <span class="muted" style="margin-left:0.4rem;">
+                  {{ item.member_count }}
+                  {% if item.member_count == 1 %}{{ t.dash_member_singular }}{% else %}{{ t.dash_member_plural }}{% endif %}
+                </span>
+              </div>
+              <div style="text-align:right;">
+                {% if item.user_net > 0 %}
+                  <div class="amount-pos">+{{ item.user_net }} {{ item.group.currency }}</div>
+                  <div class="muted">{{ t.dash_you_are_owed }}</div>
+                {% elif item.user_net < 0 %}
+                  <div class="amount-neg">{{ item.user_net }} {{ item.group.currency }}</div>
+                  <div class="muted">{{ t.dash_you_owe }}</div>
+                {% else %}
+                  <div class="amount-zero">{{ t.dash_settled_up }}</div>
+                  <div class="muted">0.00 {{ item.group.currency }}</div>
+                {% endif %}
+              </div>
+            </div>
+            {% if item.group.description %}
+              <p class="muted" style="margin:0.75rem 0 0;">{{ item.group.description }}</p>
+            {% endif %}
+            <div class="muted" style="margin-top:0.85rem; padding-top:0.65rem; border-top:1px solid var(--border);">
+              {{ t.dash_total_spend }} <strong>{{ item.total_spent }} {{ item.group.currency }}</strong>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align:center; padding:3rem 1.5rem;">
+        <h2 style="margin:0 0 0.5rem;">{{ t.dash_empty_title }}</h2>
+        <p class="muted" style="margin:0 0 1.25rem;">{{ t.dash_empty_desc }}</p>
+        <a href="{% url 'web-group-create' %}" class="btn btn-primary">{{ t.dash_empty_cta }}</a>
+      </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}

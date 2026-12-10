@@ -1,0 +1,41 @@
+{% extends "splitter/base.html" %}
+
+{% block title %}{{ t.nav_signup }} — {{ t.brand }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+  <div class="auth-stage">
+    <div class="auth-orb auth-orb-1"></div>
+    <div class="auth-orb auth-orb-2"></div>
+
+    <div class="glass-card">
+      <h1 class="page-title" style="margin-bottom:0.25rem;">{{ t.signup_title }}</h1>
+      <p class="subtitle" style="margin-bottom:1.35rem;">{{ t.signup_subtitle }}</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <form method="post" class="form-stack">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+              <div class="helptext">{{ field.help_text|safe }}</div>
+            {% endif %}
+            {% for error in field.errors %}
+              <div class="field-error">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="margin-top:0.25rem;">{{ t.signup_btn }}</button>
+      </form>
+
+      <p class="muted" style="margin:1.15rem 0 0; text-align:center;">
+        {{ t.signup_footer }} <a href="{% url 'web-login' %}"><strong>{{ t.nav_login }}</strong></a>
+      </p>
+    </div>
+  </div>
+{% endblock %}
