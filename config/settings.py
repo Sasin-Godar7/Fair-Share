@@ -18,14 +18,20 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() in ("true", "1", "yes")
 #     if host.strip()
 # ]
 
+# ALLOWED_HOSTS = [
+#     "share-expenses-two.vercel.app",
+#     ".vercel.app",
+#     "localhost",
+#     "127.0.0.1",
+# ]
+
 ALLOWED_HOSTS = [
-    "share-expenses-two.vercel.app",
-    ".vercel.app",
-    "localhost",
-    "127.0.0.1",
+    '.vercel.app',
+    'localhost',
+    '127.0.0.1',
 ]
 
-CSRF_TRUSTED_ORIGINS = ["https://share-expenses-two.vercel.app"]
+# CSRF_TRUSTED_ORIGINS = ["https://share-expenses-two.vercel.app"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
