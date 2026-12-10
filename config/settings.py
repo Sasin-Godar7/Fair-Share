@@ -32,7 +32,7 @@ ALLOWED_HOSTS = [
     '127.0.0.1',
 ]
 
-# CSRF_TRUSTED_ORIGINS = ["https://share-expenses-two.vercel.app"]
+CSRF_TRUSTED_ORIGINS = ["https://share-expenses-two.vercel.app"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
